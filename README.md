@@ -78,6 +78,17 @@ Para atualizar: aplique antes as migrações novas, gere outro zip e extraia por
 
 **Perdeu a senha ou o autenticador?** `php artisan painel:administrador --env=producao --redefinir`
 
+## Site do SysMec
+
+O site de divulgação fica em `public/site`: páginas estáticas, sem login, que não passam pelo Laravel.
+
+- Site: <https://sysmec.wsys-app.com.br/site/>
+- Política de privacidade, pedida pelas lojas: <https://sysmec.wsys-app.com.br/site/privacidade.html>
+
+Ele vai junto no `painel.zip`. O APK fica em `public/site/baixar` e **não vai para o Git**: confira se está lá antes de
+rodar `publicar.ps1`. A cada versão do app, troque o arquivo e atualize nome, tamanho, versão e SHA-256 em `index.html`.
+Ao mudar `privacidade.html`, atualize a data no começo da página. O `robots.txt` libera só o site para os buscadores.
+
 ## Desenvolver e testar
 
 ```bash

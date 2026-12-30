@@ -1,0 +1,3 @@
+DirectoryIndex index.html
+AddType application/vnd.android.package-archive .apk
+AddType image/webp .webp
