@@ -87,6 +87,7 @@ O site de divulgação fica em `public/site`: páginas estáticas, sem login, qu
 
 Ele vai junto no `painel.zip`. O APK fica em `public/site/baixar` e **não vai para o Git**: confira se está lá antes de
 rodar `publicar.ps1`. A cada versão do app, troque o arquivo e atualize nome, tamanho, versão e SHA-256 em `index.html`.
+O manual (`manual/Manual-do-SysMec.pdf`) é o PDF do "Tutorial do SysMec", **sem o nome do autor** na primeira página.
 Ao mudar `privacidade.html`, atualize a data no começo da página. O `robots.txt` libera só o site para os buscadores.
 
 ## Desenvolver e testar
