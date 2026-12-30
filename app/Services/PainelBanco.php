@@ -8,9 +8,12 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use SensitiveParameter;
 
-/** Únicas gravações do painel nas oficinas: funções do esquema `painel` (migração 030). */
+/** Únicas gravações do painel nas oficinas: funções do esquema `painel` (migrações 030 e 031). */
 class PainelBanco
 {
+    /** Regra de negócio, assinatura suspensa e limite de usuários: a mensagem já vem pronta para a tela. */
+    private const RECUSAS = ['P0001', 'P0402', 'P0403'];
+
     public function salvarOficina(string $oficina, array $dados): void
     {
         $this->chamar('salvar_oficina', $oficina, $dados['nome'], $dados['documento'] ?? null,
@@ -37,6 +40,18 @@ class PainelBanco
         $this->chamar('definir_senha_usuario', $usuario, $senha);
     }
 
+    /** O valor vem em reais. */
+    public function registrarPagamento(string $oficina, array $dados): void
+    {
+        $this->chamar('registrar_pagamento_assinatura', $oficina, $dados['plano'], $dados['ciclo'], $dados['pago_em'],
+            (int) round($dados['valor'] * 100), $dados['observacao'] ?? null);
+    }
+
+    public function ajustarAssinatura(string $oficina, string $plano, string $validaAte, string $motivo): void
+    {
+        $this->chamar('ajustar_assinatura', $oficina, $plano, $validaAte, $motivo);
+    }
+
     private function chamar(string $funcao, #[SensitiveParameter] mixed ...$valores): void
     {
         $marcas = implode(', ', array_fill(0, count($valores) + 1, '?'));
@@ -45,7 +60,7 @@ class PainelBanco
             DB::transaction(fn () => DB::select("select painel.{$funcao}({$marcas})", [auth()->id(), ...$valores]));
         } catch (QueryException $e) {
             $texto = $e->errorInfo[2] ?? '';
-            if ($e->getCode() === 'P0001' && preg_match('/ERROR:\s+(.+)/', $texto, $m)) {
+            if (in_array($e->getCode(), self::RECUSAS, true) && preg_match('/ERROR:\s+(.+)/', $texto, $m)) {
                 throw new RegraDoBanco(trim($m[1]));
             }
 

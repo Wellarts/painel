@@ -15,6 +15,8 @@ class Registro extends Model
         'ativar_usuario' => 'Usuário ativado',
         'desativar_usuario' => 'Usuário desativado',
         'trocar_senha' => 'Nova senha',
+        'registrar_pagamento' => 'Pagamento',
+        'ajustar_assinatura' => 'Ajuste de assinatura',
     ];
 
     public $timestamps = false;

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** Somente leitura (visão do banco). Para gravar, use App\Services\PainelBanco. */
 class Oficina extends Model
@@ -29,6 +30,16 @@ class Oficina extends Model
             'ultimo_acesso' => 'datetime',
             'ultimo_movimento' => 'datetime',
         ];
+    }
+
+    public function assinatura(): HasOne
+    {
+        return $this->hasOne(Assinatura::class);
+    }
+
+    public function pagamentos(): HasMany
+    {
+        return $this->hasMany(PagamentoAssinatura::class);
     }
 
     public function usuarios(): HasMany

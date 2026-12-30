@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Oficinas\Pages;
 
+use App\Filament\Acoes\AcoesAssinatura;
 use App\Filament\Acoes\AcoesOficina;
 use App\Filament\Resources\Oficinas\OficinaResource;
 use Filament\Actions\Action;
@@ -16,7 +17,8 @@ class VerOficina extends ViewRecord
         // A tela mostra o registro já carregado: relê depois de gravar.
         return array_map(
             fn (Action $acao) => $acao->after(fn () => $this->record->refresh()),
-            [AcoesOficina::editar(), AcoesOficina::bloquear(), AcoesOficina::desbloquear()],
+            [AcoesAssinatura::registrarPagamento(), AcoesAssinatura::ajustar(), AcoesOficina::editar(),
+                AcoesOficina::bloquear(), AcoesOficina::desbloquear()],
         );
     }
 }

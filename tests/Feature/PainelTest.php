@@ -6,8 +6,10 @@ use App\Filament\Auth\Entrar;
 use App\Filament\Resources\Administradores\Pages\ListarAdministradores;
 use App\Filament\Resources\Oficinas\Pages\ListarOficinas;
 use App\Filament\Resources\Oficinas\Pages\VerOficina;
+use App\Filament\Resources\Oficinas\RelationManagers\PagamentosRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\UsuariosRelationManager;
 use App\Filament\Resources\Usuarios\Pages\ListarUsuarios;
+use App\Filament\Widgets\Indicadores;
 use App\Models\Administrador;
 use App\Models\Oficina;
 use App\Models\Registro;
@@ -15,6 +17,7 @@ use App\Models\Usuario;
 use App\Services\PainelBanco;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -144,6 +147,65 @@ class PainelTest extends TestCase
 
         $tela->callAction(TestAction::make('ativo')->table($ana))->assertNotified('Não foi possível concluir');
         $this->assertTrue($ana->refresh()->ativo);
+    }
+
+    private function ver(): Testable
+    {
+        return Livewire::test(VerOficina::class, ['record' => $this->alfa->id]);
+    }
+
+    private function vencer(string $dia): void
+    {
+        app(PainelBanco::class)->ajustarAssinatura($this->alfa->id, 'profissional', $dia, 'teste');
+        $this->alfa->refresh();
+    }
+
+    public function test_registrar_pagamento(): void
+    {
+        $this->assertSame('teste', $this->alfa->assinatura->situacao);
+        $inicio = $this->alfa->assinatura->valida_ate->addDay();
+
+        $tela = $this->ver()->mountAction('registrarPagamento')
+            ->assertSchemaStateSet(['plano' => 'profissional', 'ciclo' => 'mensal', 'valor' => 119.9])
+            ->fillForm(['plano' => 'essencial'])->assertSchemaStateSet(['valor' => 69.9])
+            ->fillForm(['ciclo' => 'anual'])->assertSchemaStateSet(['valor' => 699])
+            ->fillForm(['pago_em' => today()->addDay()->toDateString()])
+            ->callMountedAction()->assertHasFormErrors(['pago_em'])
+            ->fillForm(['pago_em' => today()->toDateString(), 'valor' => 650.55])
+            ->callMountedAction()->assertHasNoFormErrors()->assertNotified('Pagamento registrado')
+            ->assertSee('Essencial')->assertSee('2 de 2');
+
+        $pago = $this->alfa->pagamentos()->sole();
+        $this->assertSame([65055, 'anual', 'essencial'], [$pago->valor_centavos, $pago->ciclo, $pago->plano_id]);
+        $this->assertTrue($pago->inicio->equalTo($inicio));
+        $this->assertTrue($this->alfa->refresh()->assinatura->valida_ate->equalTo($pago->fim));
+        $this->assertSame('em_dia', $this->alfa->assinatura->situacao);
+        Livewire::test(PagamentosRelationManager::class, ['ownerRecord' => $this->alfa, 'pageClass' => VerOficina::class])
+            ->assertCanSeeTableRecords([$pago])->assertSee('650,55')->assertSee('Anual');
+        $this->assertDatabaseHas('registros', ['acao' => 'registrar_pagamento', 'oficina_id' => $this->alfa->id]);
+    }
+
+    public function test_ajustar_e_filtrar_assinatura(): void
+    {
+        $this->ver()->callAction('ajustarAssinatura', ['motivo' => ''])->assertHasFormErrors(['motivo'])
+            ->unmountAction()
+            ->callAction('ajustarAssinatura', ['valida_ate' => today()->subDay()->toDateString(), 'motivo' => 'Correção'])
+            ->assertHasNoFormErrors()->assertSee('Suspensa');
+        Livewire::test(ListarOficinas::class)
+            ->filterTable('assinatura', ['suspensa'])->assertCanSeeTableRecords([$this->alfa])->assertCountTableRecords(1)
+            ->filterTable('assinatura', ['em_dia', 'atrasada'])->assertCountTableRecords(0);
+        Livewire::test(Indicadores::class)->assertSee('0 na tolerância, 1 só consultando');
+    }
+
+    public function test_recusas_da_assinatura_aparecem_na_tela(): void
+    {
+        $beto = Usuario::firstWhere('email', 'beto@teste.test');
+        app(PainelBanco::class)->definirUsuarioAtivo($beto->id, false);
+        $this->vencer(today()->subDay()->toDateString());
+
+        Livewire::test(UsuariosRelationManager::class, ['ownerRecord' => $this->alfa, 'pageClass' => VerOficina::class])
+            ->callAction(TestAction::make('ativo')->table($beto->refresh()))->assertNotified('Não foi possível concluir');
+        $this->assertFalse($beto->refresh()->ativo);
     }
 
     public function test_falha_inesperada_nao_expoe_os_valores(): void

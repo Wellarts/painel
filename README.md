@@ -4,6 +4,7 @@ Painel web (Laravel 13 e Filament 5) para administrar as **oficinas** que usam o
 Endereço: <https://sysmec.wsys-app.com.br>
 
 - **Oficinas:** cadastro, uso do sistema, bloqueio e desbloqueio.
+- **Assinaturas:** situação de cada oficina, registro dos pagamentos recebidos, troca de plano e ajustes.
 - **Usuários do app:** busca em todas as oficinas, ativar, desativar e trocar a senha.
 - **Histórico:** quem fez o quê nas oficinas e nos usuários. O painel não consegue alterar nem apagar.
 - **Administradores:** quem entra no painel. Não são os usuários das oficinas.
@@ -12,12 +13,26 @@ Oficinas novas continuam nascendo no app, no primeiro acesso do cliente.
 
 ## Como o acesso ao banco funciona
 
-O painel usa o papel `painel_app`, criado na migração `supabase/migrations/030_painel_administracao.sql`.
+O painel usa o papel `painel_app`, criado na migração 030 do projeto `sysmec_app` (`supabase/migrations`). As
+assinaturas vêm da **031**: sem ela, as telas de oficinas dão erro.
 Ele só enxerga o esquema `painel`: visões com contagens e funções que gravam e registram. **Não lê** as
 tabelas das oficinas (clientes, valores, OS). A chave `service_role` não é usada.
 
 Bloquear uma oficina vale no servidor: o app mostra "Seu acesso foi desativado". O que faltava enviar
 fica no aparelho e sincroniza depois do desbloqueio.
+
+## Assinaturas
+
+O painel não cobra nem recebe: ele registra o que você já recebeu.
+
+- **Registrar pagamento:** escolha plano e período. O valor vem preenchido com o preço do plano e pode ser mudado.
+  O período novo começa quando o atual termina, mesmo na tolerância ou no teste. Se a oficina estava suspensa,
+  começa no dia do registro.
+- **Ajustar assinatura:** muda o plano ou a validade sem pagamento. Pede o motivo, que fica no histórico.
+- **Plano menor:** se a oficina tem mais usuários ativos do que o plano permite, desative antes quem vai sair.
+- **Suspensa não é bloqueada:** a suspensa ainda consulta tudo no app. A bloqueada perde o acesso.
+
+Os preços ficam na tabela `planos` do banco.
 
 ## Publicar no Plesk
 
@@ -32,7 +47,7 @@ Requisitos do servidor: **PHP 8.3 ou mais novo** com `pdo_pgsql`, `intl`, `mbstr
 **saída liberada para a porta 5432**. Se `pdo_pgsql` não aparecer nas configurações de PHP do Plesk, ou a
 conexão der tempo esgotado, peça as duas coisas ao suporte da ValueHost.
 
-1. **Banco.** Aplique a migração 030 no Supabase. Depois, no SQL Editor, com uma senha gerada só para isso:
+1. **Banco.** Aplique as migrações 030 e 031 no Supabase. Depois, no SQL Editor, com uma senha gerada só para isso:
 
    ```sql
    alter role painel_app login password 'UMA-SENHA-FORTE';
@@ -59,7 +74,7 @@ conexão der tempo esgotado, peça as duas coisas ao suporte da ValueHost.
 6. **Confira.** `https://sysmec.wsys-app.com.br/.env` tem que dar erro 403 ou 404. Entre no painel e
    configure o aplicativo autenticador, que é pedido no primeiro acesso.
 
-Para atualizar: gere outro zip e extraia por cima, sem mexer no `.env`. Erros ficam em `storage/logs`.
+Para atualizar: aplique antes as migrações novas, gere outro zip e extraia por cima, sem mexer no `.env`. Erros ficam em `storage/logs`.
 
 **Perdeu a senha ou o autenticador?** `php artisan painel:administrador --env=producao --redefinir`
 
@@ -70,5 +85,8 @@ composer install
 bash tests/banco/preparar.sh   # no WSL: Postgres 17 descartável na porta 55432
 php artisan test
 ```
+
+O script espera as migrações em `C:\projetos_flutter\sysmec_app\supabase\migrations`. Se estiverem em outro lugar,
+passe a pasta: `bash tests/banco/preparar.sh /caminho/das/migrations`.
 
 Os testes nunca usam o Supabase: o endereço do banco descartável está fixo no `phpunit.xml`.
