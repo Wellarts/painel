@@ -30,7 +30,4 @@ Thumbs.db
 /public/js/filament
 /public/fonts/filament
 /publicar
-# APK e instalador do site: grandes demais para o Git. Copie da entrega antes de publicar.
-/public/site/baixar/*.apk
-/public/site/baixar/*.exe
 .env.producao

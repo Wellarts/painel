@@ -85,8 +85,9 @@ O site de divulgação fica em `public/site`: páginas estáticas, sem login, qu
 - Site: <https://sysmec.wsys-app.com.br/site/>
 - Política de privacidade, pedida pelas lojas: <https://sysmec.wsys-app.com.br/site/privacidade.html>
 
-Ele vai junto no `painel.zip`. O APK e o instalador do Windows ficam em `public/site/baixar` e **não vão para o Git**: confira se
-estão lá antes de rodar `publicar.ps1`. A cada versão do app, troque os dois e atualize nome, tamanho, versão e SHA-256 em `index.html`.
+Ele sobe para o Plesk pelo Git. O APK e o instalador do Windows ficam em `public/site/baixar` e **vão no Git**, que recusa
+arquivos acima de 100 MB no GitHub. O `public/confirmado.html` é a página que abre quando o cliente confirma o e-mail.
+A cada versão do app, troque os dois e atualize nome, tamanho, versão e SHA-256 em `index.html`.
 O manual (`manual/Manual-do-SysMec.pdf`) é o PDF do "Tutorial do SysMec", **sem o nome do autor** na primeira página.
 Ao mudar `privacidade.html`, atualize a data no começo da página. O `robots.txt` libera só o site para os buscadores.
 
