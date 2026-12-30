@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Auth\Entrar;
+use App\Filament\Resources\Administradores\Pages\ListarAdministradores;
+use App\Filament\Resources\Oficinas\Pages\ListarOficinas;
+use App\Filament\Resources\Oficinas\Pages\VerOficina;
+use App\Filament\Resources\Oficinas\RelationManagers\UsuariosRelationManager;
+use App\Filament\Resources\Usuarios\Pages\ListarUsuarios;
+use App\Models\Administrador;
+use App\Models\Oficina;
+use App\Models\Registro;
+use App\Models\Usuario;
+use App\Services\PainelBanco;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
+use RuntimeException;
+use Tests\TestCase;
+
+/** Usa o banco descartável de tests/banco/preparar.sh. */
+class PainelTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private Administrador $admin;
+
+    private Oficina $alfa;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = Administrador::create(['nome' => 'Admin', 'email' => 'Admin@Painel.test', 'password' => 'senha-bem-grande']);
+        $this->alfa = Oficina::firstWhere('nome', 'Oficina Alfa');
+        $this->actingAs($this->admin);
+    }
+
+    public function test_visitante_vai_para_o_login(): void
+    {
+        auth()->logout();
+        foreach (['/', '/oficinas', '/usuarios', '/historico', '/administradores'] as $rota) {
+            $this->get($rota)->assertRedirect('/login');
+        }
+        $this->get('/login')->assertOk()->assertHeader('X-Frame-Options', 'DENY');
+    }
+
+    public function test_login_ignora_maiusculas_e_barra_desativado(): void
+    {
+        auth()->logout();
+        $dados = ['email' => 'ADMIN@painel.test', 'password' => 'senha-bem-grande'];
+        Livewire::test(Entrar::class)->fillForm($dados)->call('authenticate')->assertHasNoFormErrors();
+        $this->assertAuthenticatedAs($this->admin);
+
+        auth()->logout();
+        $this->admin->update(['ativo' => false]);
+        Livewire::test(Entrar::class)->fillForm($dados)->call('authenticate')->assertHasFormErrors(['email']);
+        $this->assertGuest();
+    }
+
+    public function test_desativado_com_sessao_aberta_perde_o_acesso(): void
+    {
+        $this->admin->update(['ativo' => false]);
+        $this->get('/oficinas')->assertForbidden();
+    }
+
+    public function test_autenticador_e_obrigatorio_quando_ligado(): void
+    {
+        // As rotas nascem com ou sem a exigência: o app precisa subir de novo.
+        $antes = $_SERVER['PAINEL_EXIGIR_2FA'] ?? null;
+        $_SERVER['PAINEL_EXIGIR_2FA'] = 'true';
+        try {
+            $this->refreshApplication();
+            $this->actingAs($this->admin)->get('/oficinas')->assertRedirect('/multi-factor-authentication/set-up');
+        } finally {
+            if ($antes === null) {
+                unset($_SERVER['PAINEL_EXIGIR_2FA']);
+            } else {
+                $_SERVER['PAINEL_EXIGIR_2FA'] = $antes;
+            }
+        }
+    }
+
+    public function test_comando_cria_e_redefine_administrador(): void
+    {
+        $this->artisan('painel:administrador')->expectsQuestion('E-mail', 'Novo@Painel.test')
+            ->expectsQuestion('Nome', 'Novo')->expectsQuestion('Senha (pelo menos 12 caracteres)', 'senha-do-comando')
+            ->assertSuccessful();
+        $novo = Administrador::firstWhere('email', 'novo@painel.test');
+        $novo->saveAppAuthenticationSecret('SEGREDO');
+
+        $this->artisan('painel:administrador')->expectsQuestion('E-mail', 'novo@painel.test')->assertFailed();
+        $this->artisan('painel:administrador --redefinir')->expectsQuestion('E-mail', 'novo@painel.test')
+            ->expectsQuestion('Senha (pelo menos 12 caracteres)', 'outra-do-comando')->assertSuccessful();
+        $this->assertNull($novo->refresh()->segredo_2fa);
+        $this->assertTrue(password_verify('outra-do-comando', $novo->password));
+    }
+
+    public function test_telas_abrem(): void
+    {
+        foreach (['/', '/oficinas', "/oficinas/{$this->alfa->id}", '/usuarios', '/historico', '/administradores', '/profile'] as $rota) {
+            $this->get($rota)->assertOk();
+        }
+    }
+
+    public function test_busca_e_filtros(): void
+    {
+        $beta = Oficina::firstWhere('nome', 'Oficina Beta');
+        Livewire::test(ListarOficinas::class)
+            ->searchTable('alfa')->assertCanSeeTableRecords([$this->alfa])->assertCanNotSeeTableRecords([$beta])
+            ->searchTable('')->filterTable('bloqueada', true)->assertCountTableRecords(0)
+            ->resetTableFilters()->filterTable('paradas')->assertCountTableRecords(0);
+        Livewire::test(ListarUsuarios::class)->searchTable('beto@')->assertCountTableRecords(1);
+    }
+
+    public function test_editar_bloquear_e_desbloquear(): void
+    {
+        $tela = Livewire::test(VerOficina::class, ['record' => $this->alfa->id])
+            ->callAction('editar', ['nome' => 'Alfa Nova', 'telefone' => '11 99999-0000'])
+            ->assertHasNoFormErrors()->assertSee('Alfa Nova');
+
+        $tela->callAction('bloquear', ['motivo' => ''])->assertHasFormErrors(['motivo']);
+        $tela->unmountAction()->callAction('bloquear', ['motivo' => 'Atraso'])->assertHasNoFormErrors()->assertSee('Atraso');
+        $this->assertTrue($this->alfa->refresh()->bloqueada);
+
+        $tela->assertActionHidden('bloquear')->callAction('desbloquear');
+        $this->assertFalse($this->alfa->refresh()->bloqueada);
+        $this->assertSame(
+            ['editar_oficina', 'bloquear_oficina', 'desbloquear_oficina'],
+            Registro::where('administrador_id', $this->admin->id)->orderBy('id')->pluck('acao')->all());
+    }
+
+    public function test_usuario_senha_e_ultimo_admin(): void
+    {
+        $beto = Usuario::firstWhere('email', 'beto@teste.test');
+        $ana = Usuario::firstWhere('email', 'ana@teste.test');
+        $tela = Livewire::test(UsuariosRelationManager::class, ['ownerRecord' => $this->alfa, 'pageClass' => VerOficina::class]);
+
+        $tela->callAction(TestAction::make('senha')->table($beto), ['senha' => 'curta'])->assertHasFormErrors(['senha']);
+        $tela->unmountAction()->callAction(TestAction::make('senha')->table($beto), ['senha' => 'senha-nova-1'])->assertHasNoFormErrors()
+            ->assertNotified('Senha trocada');
+        $tela->callAction(TestAction::make('ativo')->table($beto));
+        $this->assertFalse($beto->refresh()->ativo);
+
+        $tela->callAction(TestAction::make('ativo')->table($ana))->assertNotified('Não foi possível concluir');
+        $this->assertTrue($ana->refresh()->ativo);
+    }
+
+    public function test_falha_inesperada_nao_expoe_os_valores(): void
+    {
+        try {
+            app(PainelBanco::class)->definirSenha('nao-e-uuid', 'segredo-123');
+            $this->fail('Deveria falhar');
+        } catch (RuntimeException $e) {
+            $this->assertNull($e->getPrevious());
+            $this->assertStringNotContainsString('segredo-123', $e->getMessage());
+        }
+    }
+
+    public function test_administradores(): void
+    {
+        Livewire::test(ListarAdministradores::class)
+            ->callAction('create', ['nome' => 'Outro', 'email' => 'ADMIN@painel.test', 'password' => 'outra-senha-grande'])
+            ->assertHasFormErrors(['email'])
+            ->unmountAction()
+            ->callAction('create', ['nome' => 'Outro', 'email' => 'Outro@painel.test', 'password' => 'outra-senha-grande'])
+            ->assertHasNoFormErrors();
+        $this->assertDatabaseHas('administradores', ['email' => 'outro@painel.test']);
+    }
+}

@@ -1,0 +1,10 @@
+\set ON_ERROR_STOP 1
+insert into auth.users(id,email,last_sign_in_at) values
+('00000000-0000-0000-0000-0000000000a1','ana@teste.test',now()-interval '1 day'),('00000000-0000-0000-0000-0000000000a2','beto@teste.test',null),('00000000-0000-0000-0000-0000000000b1','caio@teste.test',now()-interval '40 day');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1',false); select criar_oficina('Oficina Alfa','Ana Teste') as alfa \gset
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',false); select criar_oficina('Oficina Beta','Caio Teste') as beta \gset
+insert into usuarios(id,oficina_id,nome,email,funcao) values('00000000-0000-0000-0000-0000000000a2',:'alfa','Beto Teste','beto@teste.test','mecanico');
+insert into clientes(oficina_id,nome) values(:'alfa','Cliente 1'),(:'alfa','Cliente 2');
+insert into auth.sessions(user_id) values('00000000-0000-0000-0000-0000000000a2');
+select set_config('request.jwt.claim.sub','',false);
+alter role painel_app login password 'senha-local-de-teste';
