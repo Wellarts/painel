@@ -95,6 +95,9 @@ Ele sobe para o Plesk pelo Git. O APK e o instalador do Windows ficam em `public
 arquivos acima de 100 MB no GitHub. O `public/confirmado.html` é a página que abre quando o cliente confirma o e-mail.
 A cada versão do app, troque os dois e atualize nome, tamanho, versão e SHA-256 em `index.html`.
 O manual (`manual/Manual-do-SysMec.pdf`) é o PDF do "Tutorial do SysMec", **sem o nome do autor** na primeira página.
+**Acessos:** `acessos.js` conta visitantes, aberturas e cliques em baixar pela rota `/acesso`, em totais por dia
+(migração **038**, aplicada antes de publicar). O quadro fica no início do painel. "Visitante" é por navegador e por dia:
+quem volta amanhã, ou usa outro aparelho, conta de novo. Não entra quem baixa por um link direto do arquivo.
 Ao mudar `privacidade.html`, atualize a data no começo da página. O `robots.txt` libera só o site para os buscadores.
 
 ## Desenvolver e testar

@@ -11,9 +11,11 @@ use App\Filament\Resources\Oficinas\RelationManagers\CobrancasRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\PagamentosRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\UsuariosRelationManager;
 use App\Filament\Resources\Usuarios\Pages\ListarUsuarios;
+use App\Filament\Widgets\AcessosDoSite;
 use App\Filament\Widgets\FalhasAsaas;
 use App\Filament\Widgets\Indicadores;
 use App\Filament\Widgets\TotaisCobrancas;
+use App\Models\AcessoSite;
 use App\Models\Administrador;
 use App\Models\Cobranca;
 use App\Models\FalhaAsaas;
@@ -259,6 +261,28 @@ class PainelTest extends TestCase
             $this->assertNull($e->getPrevious());
             $this->assertStringNotContainsString('segredo-123', $e->getMessage());
         }
+    }
+
+    public function test_acessos_do_site(): void
+    {
+        auth()->logout();
+        $navegador = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/140'];
+        foreach (['visitante', 'visitante', 'abertura', 'android'] as $evento) {
+            $this->post("/acesso/{$evento}", [], $navegador)->assertNoContent()->assertCookieMissing(config('session.cookie'));
+        }
+        $this->post('/acesso/visitante', [], ['User-Agent' => 'Googlebot/2.1'])->assertNoContent();
+        $this->post('/acesso/outro', [], $navegador)->assertNotFound();
+        $this->assertSame(['abertura' => 1, 'android' => 1, 'visitante' => 2],
+            AcessoSite::query()->orderBy('evento')->pluck('total', 'evento')->all());
+
+        $this->actingAs($this->admin);
+        $this->get('/')->assertOk();
+        Livewire::test(AcessosDoSite::class)->assertSee('Hoje: 2. 3 aberturas da página')->assertSee('Hoje: 1');
+
+        for ($i = 0; $i <= 30; $i++) {
+            $ultima = $this->post('/acesso/abertura', [], $navegador);
+        }
+        $ultima->assertTooManyRequests();
     }
 
     public function test_administradores(): void
