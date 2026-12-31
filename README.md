@@ -14,7 +14,7 @@ Oficinas novas continuam nascendo no app, no primeiro acesso do cliente.
 ## Como o acesso ao banco funciona
 
 O painel usa o papel `painel_app`, criado na migração 030 do projeto `sysmec_app` (`supabase/migrations`). As
-assinaturas vêm da **031**: sem ela, as telas de oficinas dão erro.
+assinaturas vêm da **031** e as cobranças do Asaas, da **036**: sem elas, o painel dá erro.
 Ele só enxerga o esquema `painel`: visões com contagens e funções que gravam e registram. **Não lê** as
 tabelas das oficinas (clientes, valores, OS). A chave `service_role` não é usada.
 
@@ -23,7 +23,13 @@ fica no aparelho e sincroniza depois do desbloqueio.
 
 ## Assinaturas
 
-O painel não cobra nem recebe: ele registra o que você já recebeu.
+O que é pago pelo Asaas entra sozinho. O registro manual é para o que você recebeu por fora.
+
+- **Cobranças:** situação, vencimento e link da fatura de cada cobrança do Asaas, com os totais do mês. O painel só mostra.
+- **Falhas na comunicação com o Asaas:** o quadro só aparece quando há alguma. O sistema tenta de novo a cada 5 minutos.
+- **Pagamento manual com cobrança aberta:** a cobrança é cancelada no Asaas em até 5 minutos. Se o plano ou o período for
+  outro, a renovação automática para, e a oficina contrata de novo quando quiser.
+- **Estorno:** aparece na cobrança e no histórico. A assinatura não muda sozinha.
 
 - **Registrar pagamento:** escolha plano e período. O valor vem preenchido com o preço do plano e pode ser mudado.
   O período novo começa quando o atual termina, mesmo na tolerância ou no teste. Se a oficina estava suspensa,
@@ -47,7 +53,7 @@ Requisitos do servidor: **PHP 8.3 ou mais novo** com `pdo_pgsql`, `intl`, `mbstr
 **saída liberada para a porta 5432**. Se `pdo_pgsql` não aparecer nas configurações de PHP do Plesk, ou a
 conexão der tempo esgotado, peça as duas coisas ao suporte da ValueHost.
 
-1. **Banco.** Aplique as migrações 030 e 031 no Supabase. Depois, no SQL Editor, com uma senha gerada só para isso:
+1. **Banco.** Aplique as migrações 030, 031 e 036 no Supabase. Depois, no SQL Editor, com uma senha gerada só para isso:
 
    ```sql
    alter role painel_app login password 'UMA-SENHA-FORTE';

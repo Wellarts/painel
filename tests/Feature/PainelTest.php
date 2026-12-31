@@ -4,13 +4,19 @@ namespace Tests\Feature;
 
 use App\Filament\Auth\Entrar;
 use App\Filament\Resources\Administradores\Pages\ListarAdministradores;
+use App\Filament\Resources\Cobrancas\Pages\ListarCobrancas;
 use App\Filament\Resources\Oficinas\Pages\ListarOficinas;
 use App\Filament\Resources\Oficinas\Pages\VerOficina;
+use App\Filament\Resources\Oficinas\RelationManagers\CobrancasRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\PagamentosRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\UsuariosRelationManager;
 use App\Filament\Resources\Usuarios\Pages\ListarUsuarios;
+use App\Filament\Widgets\FalhasAsaas;
 use App\Filament\Widgets\Indicadores;
+use App\Filament\Widgets\TotaisCobrancas;
 use App\Models\Administrador;
+use App\Models\Cobranca;
+use App\Models\FalhaAsaas;
 use App\Models\Oficina;
 use App\Models\Registro;
 use App\Models\Usuario;
@@ -42,7 +48,7 @@ class PainelTest extends TestCase
     public function test_visitante_vai_para_o_login(): void
     {
         auth()->logout();
-        foreach (['/', '/oficinas', '/usuarios', '/historico', '/administradores'] as $rota) {
+        foreach (['/', '/oficinas', '/cobrancas', '/usuarios', '/historico', '/administradores'] as $rota) {
             $this->get($rota)->assertRedirect('/login');
         }
         $this->get('/login')->assertOk()->assertHeader('X-Frame-Options', 'DENY');
@@ -101,7 +107,7 @@ class PainelTest extends TestCase
 
     public function test_telas_abrem(): void
     {
-        foreach (['/', '/oficinas', "/oficinas/{$this->alfa->id}", '/usuarios', '/historico', '/administradores', '/profile'] as $rota) {
+        foreach (['/', '/oficinas', "/oficinas/{$this->alfa->id}", '/cobrancas', '/usuarios', '/historico', '/administradores', '/profile'] as $rota) {
             $this->get($rota)->assertOk();
         }
     }
@@ -183,6 +189,42 @@ class PainelTest extends TestCase
         Livewire::test(PagamentosRelationManager::class, ['ownerRecord' => $this->alfa, 'pageClass' => VerOficina::class])
             ->assertCanSeeTableRecords([$pago])->assertSee('650,55')->assertSee('Anual');
         $this->assertDatabaseHas('registros', ['acao' => 'registrar_pagamento', 'oficina_id' => $this->alfa->id]);
+    }
+
+    public function test_cobrancas_do_asaas(): void
+    {
+        $beta = Oficina::firstWhere('nome', 'Oficina Beta');
+        $aberta = Cobranca::sole();
+        Livewire::test(ListarCobrancas::class)->assertCanSeeTableRecords([$aberta])
+            ->assertSee('Oficina Beta')->assertSee('119,90')->assertSee('https://asaas.test/i/beta')
+            ->filterTable('situacao', ['paga'])->assertCountTableRecords(0);
+        Livewire::test(CobrancasRelationManager::class, ['ownerRecord' => $beta, 'pageClass' => VerOficina::class])
+            ->assertCanSeeTableRecords([$aberta])->assertSee('Aguardando');
+        Livewire::test(CobrancasRelationManager::class, ['ownerRecord' => $this->alfa, 'pageClass' => VerOficina::class])
+            ->assertCountTableRecords(0);
+        Livewire::test(TotaisCobrancas::class)->assertSee('119,90')->assertSee('1 cobrança');
+    }
+
+    public function test_pagamento_manual_cancela_a_cobranca_do_asaas(): void
+    {
+        $beta = Oficina::firstWhere('nome', 'Oficina Beta');
+        $dados = ['plano' => 'profissional', 'ciclo' => 'mensal', 'pago_em' => today()->toDateString(), 'valor' => 119.9];
+        app(PainelBanco::class)->registrarPagamento($beta->id, $dados);
+        $this->assertSame('cancelada', Cobranca::sole()->situacao);
+        $this->assertDatabaseMissing('registros', ['acao' => 'encerrar_renovacao']);
+
+        // Sem cobrança aberta para substituir, a renovação para: senão o cliente pagaria duas vezes.
+        app(PainelBanco::class)->registrarPagamento($beta->id, $dados);
+        $this->assertDatabaseHas('registros', ['acao' => 'encerrar_renovacao', 'oficina_id' => $beta->id]);
+    }
+
+    public function test_falhas_do_asaas(): void
+    {
+        $falha = FalhaAsaas::sole();
+        Livewire::test(FalhasAsaas::class)->assertCanSeeTableRecords([$falha])->assertSee('Falha de exemplo')
+            ->callAction(TestAction::make('resolver')->table($falha))->assertNotified('Falha resolvida');
+        $this->assertFalse(FalhasAsaas::canView());
+        $this->assertDatabaseHas('registros', ['acao' => 'resolver_falha', 'administrador_id' => $this->admin->id]);
     }
 
     public function test_ajustar_e_filtrar_assinatura(): void

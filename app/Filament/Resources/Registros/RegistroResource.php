@@ -36,7 +36,7 @@ class RegistroResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label('Quando')->dateTime('d/m/Y H:i'),
-                TextColumn::make('administrador.nome')->label('Quem'),
+                TextColumn::make('administrador.nome')->label('Quem')->placeholder('Asaas'),
                 TextColumn::make('acao')->label('Ação')->badge()->color('gray')
                     ->formatStateUsing(fn (string $state) => Registro::ACOES[$state] ?? $state),
                 TextColumn::make('descricao')->label('O que fez')->searchable()->wrap(),

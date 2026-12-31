@@ -12,7 +12,8 @@ $B/initdb -D $D/dados -U supabase_admin -A trust -E UTF8 --locale=C.UTF-8 >/dev/
 $B/pg_ctl -D $D/dados -o "-p 55432 -k $D -c listen_addresses=127.0.0.1 -c fsync=off" -l $D/log -w start >/dev/null
 P="psql -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55432"
 $P -U supabase_admin -d postgres -f "$AQUI/supabase_minimo.sql"
-cat "$MIGRACOES"/*.sql > $D/todas.sql
+# As rotinas (pg_cron e pg_net) só existem no Supabase.
+ls "$MIGRACOES"/*.sql | grep -v _rotina_ | xargs cat > $D/todas.sql
 $P -U postgres -d sysmec -f $D/todas.sql >/dev/null
 $P -U postgres -d sysmec -f "$AQUI/dados.sql" >/dev/null
 echo "Banco de teste pronto."

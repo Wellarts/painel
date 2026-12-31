@@ -42,6 +42,11 @@ class Oficina extends Model
         return $this->hasMany(PagamentoAssinatura::class);
     }
 
+    public function cobrancas(): HasMany
+    {
+        return $this->hasMany(Cobranca::class);
+    }
+
     public function usuarios(): HasMany
     {
         return $this->hasMany(Usuario::class);

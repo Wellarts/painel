@@ -30,7 +30,8 @@ class AcoesAssinatura
             ->modalHeading(fn (Oficina $record) => "Pagamento de {$record->nome}")
             ->modalDescription(fn (Oficina $record) => $record->assinatura->prazo().'. '.($record->assinatura->situacao === 'suspensa'
                 ? 'O período novo começa hoje.'
-                : 'O período novo começa quando o atual termina.').' Registre só o que já foi recebido.')
+                : 'O período novo começa quando o atual termina.').' Registre só o que já foi recebido por fora do Asaas. '
+                .'Se houver cobrança aberta lá, ela é cancelada. Mudando o plano ou o período, a renovação automática também para.')
             ->modalSubmitActionLabel('Registrar')
             ->fillForm(function (Oficina $record): array {
                 $a = $record->assinatura;

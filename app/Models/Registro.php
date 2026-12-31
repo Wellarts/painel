@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** O que os administradores fizeram. Só o banco grava aqui. */
+/** O que os administradores fizeram e o que o Asaas informou. Só o banco grava aqui. */
 class Registro extends Model
 {
     public const ACOES = [
@@ -17,6 +17,9 @@ class Registro extends Model
         'trocar_senha' => 'Nova senha',
         'registrar_pagamento' => 'Pagamento',
         'ajustar_assinatura' => 'Ajuste de assinatura',
+        'encerrar_renovacao' => 'Fim da renovação',
+        'estorno_asaas' => 'Estorno',
+        'resolver_falha' => 'Falha resolvida',
     ];
 
     public $timestamps = false;

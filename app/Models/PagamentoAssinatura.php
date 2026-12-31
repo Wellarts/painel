@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Pagamentos registrados aqui no painel. Só o banco grava. */
+/** Pagamentos registrados aqui no painel ou confirmados pelo Asaas. Só o banco grava. */
 class PagamentoAssinatura extends Model
 {
     protected $table = 'pagamentos_assinatura';

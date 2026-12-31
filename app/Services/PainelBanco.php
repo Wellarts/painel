@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use SensitiveParameter;
 
-/** Únicas gravações do painel nas oficinas: funções do esquema `painel` (migrações 030 e 031). */
+/** Únicas gravações do painel nas oficinas: funções do esquema `painel` (migrações 030, 031 e 036). */
 class PainelBanco
 {
     /** Regra de negócio, assinatura suspensa e limite de usuários: a mensagem já vem pronta para a tela. */
@@ -50,6 +50,11 @@ class PainelBanco
     public function ajustarAssinatura(string $oficina, string $plano, string $validaAte, string $motivo): void
     {
         $this->chamar('ajustar_assinatura', $oficina, $plano, $validaAte, $motivo);
+    }
+
+    public function resolverFalha(string $falha): void
+    {
+        $this->chamar('resolver_falha_asaas', $falha);
     }
 
     private function chamar(string $funcao, #[SensitiveParameter] mixed ...$valores): void

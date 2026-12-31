@@ -27,7 +27,7 @@ class PagamentosRelationManager extends RelationManager
                 TextColumn::make('valor_centavos')->label('Valor')->formatStateUsing(fn (int $state) => Plano::reais($state)),
                 TextColumn::make('inicio')->label('Período')
                     ->formatStateUsing(fn (PagamentoAssinatura $record) => $record->inicio->format('d/m/Y').' a '.$record->fim->format('d/m/Y')),
-                TextColumn::make('administrador.nome')->label('Registrado por')
+                TextColumn::make('administrador.nome')->label('Registrado por')->placeholder('Asaas')
                     ->description(fn (PagamentoAssinatura $record) => $record->created_at->format('d/m/Y H:i')),
                 TextColumn::make('observacao')->label('Observação')->placeholder('—')->wrap(),
             ]);

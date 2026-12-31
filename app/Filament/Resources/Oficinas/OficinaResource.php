@@ -6,6 +6,7 @@ use App\Filament\Acoes\AcoesAssinatura;
 use App\Filament\Acoes\AcoesOficina;
 use App\Filament\Resources\Oficinas\Pages\ListarOficinas;
 use App\Filament\Resources\Oficinas\Pages\VerOficina;
+use App\Filament\Resources\Oficinas\RelationManagers\CobrancasRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\PagamentosRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\RegistrosRelationManager;
 use App\Filament\Resources\Oficinas\RelationManagers\UsuariosRelationManager;
@@ -142,7 +143,8 @@ class OficinaResource extends Resource
 
     public static function getRelations(): array
     {
-        return [UsuariosRelationManager::class, PagamentosRelationManager::class, RegistrosRelationManager::class];
+        return [UsuariosRelationManager::class, CobrancasRelationManager::class, PagamentosRelationManager::class,
+            RegistrosRelationManager::class];
     }
 
     public static function getPages(): array

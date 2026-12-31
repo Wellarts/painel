@@ -8,3 +8,10 @@ insert into clientes(oficina_id,nome) values(:'alfa','Cliente 1'),(:'alfa','Clie
 insert into auth.sessions(user_id) values('00000000-0000-0000-0000-0000000000a2');
 select set_config('request.jwt.claim.sub','',false);
 alter role painel_app login password 'senha-local-de-teste';
+-- Beta contratou pelo Asaas e tem uma cobrança aberta.
+insert into painel.asaas_contratacoes(id,oficina_id,plano_id,ciclo,valor_centavos,situacao,assinatura_id)
+values('00000000-0000-0000-0000-0000000000c1',:'beta','profissional','mensal',11990,'ativa','sub_beta');
+insert into painel.asaas_cobrancas(id,oficina_id,contratacao_id,situacao,valor_centavos,vencimento,link)
+values('pay_beta',:'beta','00000000-0000-0000-0000-0000000000c1','aguardando',11990,_hoje_brasil(),'https://asaas.test/i/beta');
+insert into painel.asaas_avisos(id,tipo,dados,tentativas,erro)
+values('evt_falha','PAYMENT_RECEIVED','{"payment":{"id":"pay_x"}}',3,'Falha de exemplo');
